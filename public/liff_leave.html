@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>LIFF Leave</title></head>
+<body>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<h2>Leave Request (LIFF)</h2>
+Start date: <input id="start" type="date"><br>
+End date: <input id="end" type="date"><br>
+Reason: <input id="reason" type="text"><br>
+<button id="btnSubmit">Submit</button>
+<pre id="log"></pre>
+<script>
+const LOG = m => document.getElementById('log').innerText += m + "\n";
+let profile=null;
+async function init(){ try{ await liff.init({ liffId: '' }); profile = await liff.getProfile(); LOG('profile '+profile.userId);}catch(e){LOG(e);} }
+init();
+document.getElementById('btnSubmit').addEventListener('click', async ()=>{
+  try{
+    if(!profile) profile = await liff.getProfile();
+    const tokenRes = await fetch('/auth/line-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lineUserId:profile.userId})});
+    const { token } = await tokenRes.json();
+    const payload = { start_date: document.getElementById('start').value, end_date: document.getElementById('end').value, reason: document.getElementById('reason').value };
+    const r = await fetch('/forms/1/submissions', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({payload})});
+    const j = await r.json();
+    LOG('submitted: '+JSON.stringify(j));
+  }catch(e){ LOG('err '+e); }
+});
+</script>
+</body>
+</html>

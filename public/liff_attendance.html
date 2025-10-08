@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>LIFF Attendance</title></head>
+<body>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<h2>Clock-in / Clock-out (LIFF)</h2>
+<button id="btnInit">Init LIFF</button>
+<button id="btnProfile">Get Profile</button>
+<button id="btnIn">Clock IN</button>
+<button id="btnOut">Clock OUT</button>
+<pre id="log"></pre>
+
+<script>
+const LOG = msg => document.getElementById('log').innerText += msg + "\n";
+
+let profile = null;
+document.getElementById('btnInit').addEventListener('click', async ()=>{
+  await liff.init({ liffId: '' }).catch(e=>LOG('init error:'+e));
+  LOG('LIFF initialized');
+});
+document.getElementById('btnProfile').addEventListener('click', async ()=>{
+  try{ profile = await liff.getProfile(); LOG('profile: '+profile.userId); }catch(e){LOG(e);}
+});
+async function sendAttendance(type){
+  try{
+    if(!profile) profile = await liff.getProfile();
+    const res = await fetch('/auth/line-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lineUserId:profile.userId})});
+    if(!res.ok){ LOG('line-link failed'); return; }
+    const {token} = await res.json();
+    const r2 = await fetch('/attendance',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({type,source:'liff'})});
+    const j = await r2.json(); LOG('Attendance result: '+JSON.stringify(j));
+  }catch(e){ LOG('err: '+e); }
+}
+document.getElementById('btnIn').addEventListener('click', ()=>sendAttendance('in'));
+document.getElementById('btnOut').addEventListener('click', ()=>sendAttendance('out'));
+</script>
+</body>
+</html>
